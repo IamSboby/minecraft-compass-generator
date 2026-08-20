@@ -4,7 +4,7 @@
 
 Minecraft Compass Generator is a dependency-free browser tool for studying two compass rendering systems: the legacy procedural rasterizer and a discrete 32-frame renderer. It supports both `Angle → Compass` generation and `Compass → Angle` texture matching, runs directly from `index.html`, and exports native 16×16 PNG files.
 
-**Live Demo:** LIVE_DEMO_URL
+**Live Demo:** https://iamsboby.github.io/minecraft-compass-generator/
 
 ## Features
 

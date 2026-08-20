@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore Minecraft compass angles with legacy procedural rendering and a 32-frame pre-rendered system.">
+  <title>Minecraft Compass Generator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">16 × 16 direction laboratory</p>
+      <h1>Minecraft Compass Generator</h1>
+      <p class="lede">Explore continuous legacy rasterization and discrete 32-frame direction selection in both directions.</p>
+    </div>
+    <fieldset class="mode-switch" aria-label="Generation mode">
+      <legend>Generation Mode</legend>
+      <label><input type="radio" name="mode" value="procedural" checked> Procedural</label>
+      <label><input type="radio" name="mode" value="pre-rendered"> Pre-rendered</label>
+    </fieldset>
+  </header>
+
+  <main>
+    <p id="startup-status" class="status" role="status">Building compass texture databases…</p>
+
+    <section class="card tool-section" aria-labelledby="angle-title">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Forward lookup</p>
+          <h2 id="angle-title">Angle → Compass</h2>
+        </div>
+        <span id="mode-badge" class="badge">Procedural</span>
+      </div>
+
+      <div class="angle-layout">
+        <div class="controls-panel">
+          <label for="angle-input">Requested angle (degrees)</label>
+          <div class="angle-entry">
+            <input id="angle-input" type="number" inputmode="decimal" value="127.36" step="any" aria-describedby="normalization-note">
+            <span aria-hidden="true">°</span>
+          </div>
+          <input id="angle-slider" class="angle-slider" type="range" min="0" max="360" step="0.01" value="127.36" aria-label="Angle from 0 to 360 degrees">
+          <p id="normalization-note" class="hint">Any finite angle is accepted and normalized to 0°–360° for rendering.</p>
+          <div class="step-buttons" aria-label="Adjust angle">
+            <button type="button" data-delta="-10">−10°</button>
+            <button type="button" data-delta="-1">−1°</button>
+            <button type="button" data-delta="-0.1">−0.1°</button>
+            <button type="button" data-delta="0.1">+0.1°</button>
+            <button type="button" data-delta="1">+1°</button>
+            <button type="button" data-delta="10">+10°</button>
+          </div>
+        </div>
+
+        <div class="viewer-panel">
+          <div class="canvas-shell" id="canvas-shell">
+            <canvas id="compass-canvas" width="16" height="16" aria-label="Generated 16 by 16 compass texture"></canvas>
+            <div id="coordinate-overlay" class="coordinate-overlay" aria-hidden="true"></div>
+          </div>
+          <button type="button" id="download-button" class="primary">Download PNG <span>16 × 16</span></button>
+        </div>
+
+        <dl id="render-info" class="info-grid" aria-live="polite"></dl>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="compare-title">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Same input, different pipeline</p>
+          <h2 id="compare-title">Compare Modes</h2>
+        </div>
+        <button id="compare-toggle" type="button" aria-expanded="true">Hide comparison</button>
+      </div>
+      <div id="comparison" class="comparison-grid">
+        <article>
+          <h3>Procedural</h3>
+          <canvas id="compare-procedural" width="16" height="16" aria-label="Procedural comparison texture"></canvas>
+          <p id="compare-procedural-info"></p>
+        </article>
+        <article>
+          <h3>Pre-rendered</h3>
+          <canvas id="compare-frame" width="16" height="16" aria-label="Pre-rendered comparison texture"></canvas>
+          <p id="compare-frame-info"></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card tool-section" aria-labelledby="reverse-title">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Reverse lookup</p>
+          <h2 id="reverse-title">Compass → Angle</h2>
+        </div>
+        <span class="badge">Exact + Hamming</span>
+      </div>
+
+      <div class="reverse-layout">
+        <div class="editor-panel">
+          <div class="editor-toolbar" role="toolbar" aria-label="Pixel editor tools">
+            <button type="button" class="tool-button selected" data-tool="red"><span class="swatch red"></span>Red</button>
+            <button type="button" class="tool-button" data-tool="grey"><span class="swatch grey"></span>Grey</button>
+            <button type="button" class="tool-button" data-tool="erase">Erase</button>
+            <button type="button" class="tool-button" data-tool="transparent"><span class="swatch transparent"></span>Transparent</button>
+          </div>
+          <canvas id="editor-canvas" width="16" height="16" aria-label="Editable 16 by 16 compass texture"></canvas>
+          <div class="editor-actions">
+            <button type="button" id="load-button">Load PNG</button>
+            <input id="file-input" type="file" accept="image/png" hidden>
+            <button type="button" id="convert-button" hidden>Convert to 16 × 16</button>
+            <button type="button" id="clear-button">Clear</button>
+            <button type="button" id="find-button" class="primary">Find angle</button>
+          </div>
+          <p id="upload-message" class="hint" role="status">Paint a texture, load a PNG, or copy the current compass.</p>
+          <button type="button" id="copy-current-button" class="text-button">Copy current compass into editor</button>
+        </div>
+        <div id="match-results" class="match-results" aria-live="polite">
+          <p class="empty-state">Choose <strong>Find angle</strong> to compare all 256 pixels with the active mode database.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card gallery-section" aria-labelledby="gallery-title">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Computed atlas</p>
+          <h2 id="gallery-title">All Unique Procedural Textures</h2>
+        </div>
+        <span id="gallery-count" class="badge">Calculating…</span>
+      </div>
+      <div id="gallery" class="texture-gallery" aria-live="polite"></div>
+    </section>
+
+    <details class="card debug-section">
+      <summary>Debug</summary>
+      <div class="debug-controls">
+        <label><input id="show-grid" type="checkbox"> Show grid</label>
+        <label><input id="show-coordinates" type="checkbox"> Show pixel coordinates</label>
+        <label><input id="show-points" type="checkbox"> Show generated points</label>
+      </div>
+      <div id="points-output" class="points-output" hidden></div>
+    </details>
+  </main>
+
+  <footer>
+    <p>Every output is a true 16 × 16 texture. Display scaling uses nearest-neighbor pixel rendering.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

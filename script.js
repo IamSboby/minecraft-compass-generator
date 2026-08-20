@@ -17,6 +17,32 @@ const SAMPLE_STEP = 0.01;
 const TRANSPARENT = 0x00000000;
 const RED = 0xff1414ff;
 const GREY = 0x646464ff;
+const BASE_PALETTE = Object.freeze([
+  0x00000000, 0x161616ff, 0x1e1401ff, 0x2f2f2fff,
+  0x373737ff, 0x636363ff, 0x7f7f7fff, 0xc0c0c0ff
+]);
+const BASE_PATTERN = Object.freeze([
+  "0000000000000000",
+  "0000000000000000",
+  "0000044444400000",
+  "0004456666644000",
+  "0045533333367400",
+  "0453333333333620",
+  "0433333333333320",
+  "0433333333333320",
+  "0413333333333120",
+  "0461133333311520",
+  "0467611111155520",
+  "0027666666555200",
+  "0002266666522000",
+  "0000022222200000",
+  "0000000000000000",
+  "0000000000000000"
+]);
+const BASE_TEXTURE = Uint32Array.from(
+  BASE_PATTERN.join(""),
+  (paletteIndex) => BASE_PALETTE[Number(paletteIndex)]
+);
 
 const state = {
   mode: GenerationMode.PROCEDURAL,
@@ -24,9 +50,8 @@ const state = {
   proceduralDatabase: null,
   frames: [],
   currentTexture: new Uint32Array(PIXEL_COUNT),
-  editorTexture: new Uint32Array(PIXEL_COUNT),
-  editorTool: "red",
-  drawing: false,
+  lookupMode: GenerationMode.PROCEDURAL,
+  lookupTexture: new Uint32Array(BASE_TEXTURE),
   pendingImage: null,
   ready: false
 };
@@ -46,7 +71,7 @@ function pixelIndex(x, y) {
 }
 
 function generateProceduralCompass(angle, includePoints = false) {
-  const texture = new Uint32Array(PIXEL_COUNT);
+  const texture = new Uint32Array(BASE_TEXTURE);
   const normalized = normalizeAngle(angle);
   const radians = normalized * Math.PI / 180;
   const rx = Math.sin(radians);
@@ -480,24 +505,9 @@ function renderGallery() {
   updateSelectedGalleryItem();
 }
 
-function drawEditor() {
-  drawCompass(state.editorTexture, elements.editorCanvas);
+function drawLookupPreview() {
+  drawCompass(state.lookupTexture, elements.lookupCanvas);
 }
-
-function editorPoint(event) {
-  const rect = elements.editorCanvas.getBoundingClientRect();
-  const x = Math.max(0, Math.min(SIZE - 1, Math.floor((event.clientX - rect.left) / rect.width * SIZE)));
-  const y = Math.max(0, Math.min(SIZE - 1, Math.floor((event.clientY - rect.top) / rect.height * SIZE)));
-  return { x, y };
-}
-
-function paintEditor(event) {
-  const { x, y } = editorPoint(event);
-  const colors = { red: RED, grey: GREY, erase: TRANSPARENT, transparent: TRANSPARENT };
-  state.editorTexture[pixelIndex(x, y)] = colors[state.editorTool];
-  drawEditor();
-}
-
 function readCanvasTexture(canvas) {
   const data = canvas.getContext("2d").getImageData(0, 0, SIZE, SIZE).data;
   const texture = new Uint32Array(PIXEL_COUNT);
@@ -516,12 +526,14 @@ function importImage(image, convert) {
   context.imageSmoothingEnabled = false;
   context.clearRect(0, 0, SIZE, SIZE);
   context.drawImage(image, 0, 0, convert ? SIZE : image.naturalWidth, convert ? SIZE : image.naturalHeight);
-  state.editorTexture = readCanvasTexture(canvas);
-  drawEditor();
+  state.lookupTexture = readCanvasTexture(canvas);
+  drawLookupPreview();
   elements.uploadMessage.textContent = convert
     ? `Converted ${image.naturalWidth} × ${image.naturalHeight} to 16 × 16 with nearest-neighbor sampling.`
     : "Loaded an exact 16 × 16 PNG.";
   elements.convertButton.hidden = true;
+  state.pendingImage = null;
+  showMatchResults();
 }
 
 function loadPNG(file) {
@@ -593,8 +605,8 @@ function showMatchResults() {
     summary.append(term, description);
   };
 
-  if (state.mode === GenerationMode.PROCEDURAL) {
-    const result = findProceduralMatch(state.editorTexture);
+  if (state.lookupMode === GenerationMode.PROCEDURAL) {
+    const result = findProceduralMatch(state.lookupTexture);
     title.textContent = "Procedural texture match";
     addPair("Exact match", result.exact ? "YES" : "NO", result.exact ? "match-yes" : "match-no");
     if (result.exact) {
@@ -604,9 +616,9 @@ function showMatchResults() {
     } else {
       addPair("Best pixel difference", String(result.closest[0].distance));
     }
-    elements.matchResults.append(title, summary, closestTitle, renderClosestTable(result.closest, state.mode));
+    elements.matchResults.append(title, summary, closestTitle, renderClosestTable(result.closest, state.lookupMode));
   } else {
-    const result = findPreRenderedMatch(state.editorTexture);
+    const result = findPreRenderedMatch(state.lookupTexture);
     title.textContent = "Pre-rendered frame match";
     addPair("Exact match", result.exact.length ? "YES" : "NO", result.exact.length ? "match-yes" : "match-no");
     if (result.exact.length) {
@@ -619,7 +631,7 @@ function showMatchResults() {
     } else {
       addPair("Best pixel difference", String(result.closest[0].distance));
     }
-    elements.matchResults.append(title, summary, closestTitle, renderClosestTable(result.closest, state.mode));
+    elements.matchResults.append(title, summary, closestTitle, renderClosestTable(result.closest, state.lookupMode));
   }
 }
 
@@ -648,8 +660,8 @@ function cacheElements() {
     "startup-status", "mode-badge", "angle-input", "angle-slider", "compass-canvas",
     "canvas-shell", "coordinate-overlay", "download-button", "render-info", "compare-toggle",
     "comparison", "compare-procedural", "compare-frame", "compare-procedural-info",
-    "compare-frame-info", "editor-canvas", "load-button", "file-input", "convert-button",
-    "clear-button", "find-button", "upload-message", "copy-current-button", "match-results",
+    "compare-frame-info", "lookup-canvas", "load-button", "file-input", "convert-button",
+    "upload-message", "copy-current-button", "match-results",
     "gallery-title", "gallery-count", "gallery", "show-grid", "show-coordinates", "show-points",
     "points-output"
   ];
@@ -685,22 +697,6 @@ function bindEvents() {
     document.querySelector("#angle-title").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  document.querySelectorAll(".tool-button").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.editorTool = button.dataset.tool;
-      document.querySelectorAll(".tool-button").forEach((item) => item.classList.toggle("selected", item === button));
-    });
-  });
-  elements.editorCanvas.addEventListener("pointerdown", (event) => {
-    state.drawing = true;
-    elements.editorCanvas.setPointerCapture(event.pointerId);
-    paintEditor(event);
-  });
-  elements.editorCanvas.addEventListener("pointermove", (event) => {
-    if (state.drawing) paintEditor(event);
-  });
-  elements.editorCanvas.addEventListener("pointerup", () => { state.drawing = false; });
-  elements.editorCanvas.addEventListener("pointercancel", () => { state.drawing = false; });
   elements.loadButton.addEventListener("click", () => elements.fileInput.click());
   elements.fileInput.addEventListener("change", () => {
     loadPNG(elements.fileInput.files[0]);
@@ -709,17 +705,18 @@ function bindEvents() {
   elements.convertButton.addEventListener("click", () => {
     if (state.pendingImage) importImage(state.pendingImage, true);
   });
-  elements.clearButton.addEventListener("click", () => {
-    state.editorTexture.fill(TRANSPARENT);
-    drawEditor();
-    elements.uploadMessage.textContent = "Editor cleared.";
+  document.querySelectorAll('input[name="lookup-mode"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      state.lookupMode = radio.value;
+      showMatchResults();
+    });
   });
   elements.copyCurrentButton.addEventListener("click", () => {
-    state.editorTexture = new Uint32Array(state.currentTexture);
-    drawEditor();
-    elements.uploadMessage.textContent = "Copied the current 16 × 16 compass into the editor.";
+    state.lookupTexture = new Uint32Array(state.currentTexture);
+    drawLookupPreview();
+    elements.uploadMessage.textContent = "Using the current 16 × 16 compass. Match updated automatically.";
+    showMatchResults();
   });
-  elements.findButton.addEventListener("click", showMatchResults);
   [elements.showGrid, elements.showCoordinates, elements.showPoints].forEach((checkbox) => {
     checkbox.addEventListener("change", () => updateDebug(generateProceduralCompass(state.requestedAngle)));
   });
@@ -762,10 +759,11 @@ function initialize() {
       window.CompassApp.validation = checks;
       if (failed.length) throw new Error(failed.map((item) => item.name).join(", "));
 
-      state.editorTexture = new Uint32Array(generateProceduralCompass(state.requestedAngle).texture);
-      drawEditor();
+      state.lookupTexture = new Uint32Array(generateProceduralCompass(state.requestedAngle).texture);
+      drawLookupPreview();
       renderGallery();
       setGenerationMode(state.mode, { updateUrl: false });
+      showMatchResults();
       const elapsed = performance.now() - started;
       elements.startupStatus.textContent = `Ready — ${state.proceduralDatabase.records.length} unique procedural textures calculated and ${state.frames.length} pre-rendered frames prepared in ${elapsed.toFixed(0)} ms.`;
       window.CompassApp.ready = true;
@@ -791,6 +789,7 @@ window.CompassApp = {
   getPreRenderedAngleRange,
   findPreRenderedMatch,
   drawCompass,
+  BASE_TEXTURE,
   loadPNG,
   downloadPNG,
   setGenerationMode,

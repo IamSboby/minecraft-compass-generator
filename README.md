@@ -9,12 +9,12 @@ Minecraft Compass Generator is a dependency-free browser tool for studying two c
 ## Features
 
 - Real-time numeric and slider-based angle input
-- Legacy procedural rendering on a true 16×16 texture
+- Legacy procedural rendering over the original historical 16×16 compass base texture
 - Runtime discovery of all 104 signatures produced by the literal rasterizer
 - Refined angular boundaries, including intervals that cross 360° → 0°
 - A prebuilt collection of 32 immutable direction frames
-- Exact and approximate reverse texture matching
-- 16×16 click-and-drag pixel editor
+- Exact and approximate reverse texture matching with an independent Procedural/Pre-rendered selector
+- Automatic reverse lookup from a PNG or the current compass
 - PNG import, nearest-neighbor conversion, and 16×16 PNG export
 - Side-by-side rendering comparison
 - Pixel grid, coordinate overlay, and generated-point diagnostics
@@ -33,7 +33,7 @@ Minecraft Compass Generator is a dependency-free browser tool for studying two c
 
 ### Procedural Rendering
 
-Procedural mode evaluates the historical needle equations for the requested direction and writes the resulting red and grey pixels into a new 16×16 texture. The browser calculates the signature of every sampled result, groups identical 256-pixel signatures, and refines each transition with binary search.
+Procedural mode starts with the original historical 16×16 compass base texture, then evaluates the needle equations for the requested direction and writes the resulting red and grey pixels over that unchanged base. The browser calculates the signature of every sampled result, groups identical 256-pixel signatures, and refines each transition with binary search.
 
 ### Pre-rendered Rendering
 
@@ -47,9 +47,9 @@ The current view reports the requested and normalized directions, radians, selec
 
 ## Compass to Angle
 
-The reverse lookup accepts an exact 16×16 PNG or a texture painted in the built-in editor. Larger or smaller PNG files trigger a warning and an explicit nearest-neighbor conversion option.
+The reverse lookup accepts an exact 16×16 PNG or reuses the compass currently shown above. There is no drawing step: selecting either source starts matching automatically. Larger or smaller PNG files trigger a warning and an explicit nearest-neighbor conversion option.
 
-In Procedural mode, lookup compares against the calculated unique-texture database and reports every separated angular interval belonging to an exact signature. In Pre-rendered mode, lookup compares only against the prepared 32-frame collection.
+Its own selector chooses the comparison system independently from the forward generator. Procedural lookup compares against the calculated unique-texture database and reports every separated angular interval belonging to an exact signature. Pre-rendered lookup compares only against the prepared 32-frame collection.
 
 ## Procedural Algorithm
 
@@ -119,7 +119,9 @@ When no exact entry exists, the interface lists the five closest textures or fra
 .
 ├── index.html   # Accessible application structure
 ├── style.css    # Responsive pixel-art presentation
-├── script.js    # Rendering, databases, matching, editor, and PNG tools
+├── assets/
+│   └── legacy-compass-base.png # Original historical 16×16 base texture
+├── script.js    # Rendering, databases, matching, and PNG tools
 ├── README.md    # Technical and usage documentation
 └── .gitignore   # Local operating-system and log files
 ```
@@ -141,7 +143,7 @@ The project uses only relative static assets and is compatible with GitHub Pages
 
 ## Validation
 
-The startup checks cover the calculated procedural count, frame count, nearest-frame boundaries, truncation behavior, and representative inputs including 0°, 90°, 180°, 270°, 359.99°, 360°, negative angles, values above 360°, and decimal angles. Browser testing additionally covers mode switching, URL restoration, both galleries, editor interaction, matching, import/export, responsive layout, and console errors.
+The startup checks cover the calculated procedural count, frame count, nearest-frame boundaries, truncation behavior, and representative inputs including 0°, 90°, 180°, 270°, 359.99°, 360°, negative angles, values above 360°, and decimal angles. Browser testing additionally covers mode switching, URL restoration, both galleries, automatic reverse matching, independent lookup-system selection, import/export, responsive layout, and console errors.
 
 ## References
 

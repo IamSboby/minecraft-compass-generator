@@ -96,26 +96,23 @@
       </div>
 
       <div class="reverse-layout">
-        <div class="editor-panel">
-          <div class="editor-toolbar" role="toolbar" aria-label="Pixel editor tools">
-            <button type="button" class="tool-button selected" data-tool="red"><span class="swatch red"></span>Red</button>
-            <button type="button" class="tool-button" data-tool="grey"><span class="swatch grey"></span>Grey</button>
-            <button type="button" class="tool-button" data-tool="erase">Erase</button>
-            <button type="button" class="tool-button" data-tool="transparent"><span class="swatch transparent"></span>Transparent</button>
-          </div>
-          <canvas id="editor-canvas" width="16" height="16" aria-label="Editable 16 by 16 compass texture"></canvas>
-          <div class="editor-actions">
-            <button type="button" id="load-button">Load PNG</button>
+        <div class="lookup-source-panel">
+          <fieldset class="lookup-mode-switch">
+            <legend>Match against</legend>
+            <label><input type="radio" name="lookup-mode" value="procedural" checked> Procedural system</label>
+            <label><input type="radio" name="lookup-mode" value="pre-rendered"> Pre-rendered frames</label>
+          </fieldset>
+          <canvas id="lookup-canvas" width="16" height="16" aria-label="Loaded 16 by 16 compass texture"></canvas>
+          <div class="lookup-actions">
+            <button type="button" id="load-button" class="primary">Choose PNG</button>
             <input id="file-input" type="file" accept="image/png" hidden>
             <button type="button" id="convert-button" hidden>Convert to 16 × 16</button>
-            <button type="button" id="clear-button">Clear</button>
-            <button type="button" id="find-button" class="primary">Find angle</button>
+            <button type="button" id="copy-current-button">Use current compass</button>
           </div>
-          <p id="upload-message" class="hint" role="status">Paint a texture, load a PNG, or copy the current compass.</p>
-          <button type="button" id="copy-current-button" class="text-button">Copy current compass into editor</button>
+          <p id="upload-message" class="hint" role="status">Choose a PNG or reuse the current compass. Matching starts automatically.</p>
         </div>
         <div id="match-results" class="match-results" aria-live="polite">
-          <p class="empty-state">Choose <strong>Find angle</strong> to compare all 256 pixels with the active mode database.</p>
+          <p class="empty-state">The current compass will be matched automatically when the databases are ready.</p>
         </div>
       </div>
     </section>
